@@ -11,28 +11,47 @@ export async function syncUser() {
 
     if (!userId || !user) return;
 
-    const existingUser = await prisma.user.findUnique({
-      where: {
-        clerkId: userId,
-      },
+    // Try finding by Clerk ID first
+    let existingUser = await prisma.user.findUnique({
+      where: { clerkId: userId },
     });
 
     if (existingUser) return existingUser;
 
+    // If not found, check if user with same email already exists
+    const email = user.emailAddresses[0].emailAddress;
+
+    existingUser = await prisma.user.findUnique({
+      where: { email },
+    });
+
+    if (existingUser) {
+      // If same email exists, update that record with new Clerk ID
+      return await prisma.user.update({
+        where: { email },
+        data: {
+          clerkId: userId, // Link new Clerk ID to existing record
+          name: `${user.firstName || ""} ${user.lastName || ""}`,
+          username: user.username ?? email.split("@")[0], // Keep existing username
+          image: user.imageUrl,
+        },
+      });
+    }
+
+    // If totally new user, create
     const dbUser = await prisma.user.create({
       data: {
         clerkId: userId,
         name: `${user.firstName || ""} ${user.lastName || ""}`,
-        username:
-          user.username ?? user.emailAddresses[0].emailAddress.split("@")[0],
-        email: user.emailAddresses[0].emailAddress,
+        username: user.username ?? email.split("@")[0],
+        email,
         image: user.imageUrl,
       },
     });
 
     return dbUser;
   } catch (error) {
-    console.log("Error in syncUser", error);
+    console.error("Error in syncUser", error);
   }
 }
 
