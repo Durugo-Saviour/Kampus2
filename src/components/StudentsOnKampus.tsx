@@ -1,4 +1,4 @@
-import { CheckCircle2, Heart, Star } from "lucide-react";
+import { CheckCircle2, Heart, HeartIcon, Star } from "lucide-react";
 import {
   getRandomUsers,
   getUserWithMostFollowers,
@@ -62,11 +62,12 @@ async function StudentsOnKampus() {
       {/* User with most followers */}
       <Card className="mt-4">
         <CardHeader>
-          <CardTitle>
-            Star Student{" "}
-            <Star className="inline w-5 h-5 text-yellow-400 ml-1 fill-current" />
+          <CardTitle className="flex items-center gap-1">
+            Star Student
+            <Star className="w-5 h-5 text-yellow-400 ml-1 fill-current align-middle" />
           </CardTitle>
         </CardHeader>
+
         <CardContent>
           {topFollower ? (
             <div className="flex items-center gap-2">
@@ -81,7 +82,7 @@ async function StudentsOnKampus() {
                   className="font-medium flex items-center gap-1"
                 >
                   {topFollower.name}
-                  <CheckCircle2 className="w-4 h-4 text-blue-500 ml-1" />
+                  <Star className="w-5 h-5 text-yellow-400 fill-current" />
                 </Link>
                 <p className="text-muted-foreground">@{topFollower.username}</p>
                 <p className="text-muted-foreground">
@@ -102,7 +103,7 @@ async function StudentsOnKampus() {
         <CardHeader>
           <CardTitle>
             Fan Favorite{" "}
-            <Heart className="inline w-4 h-4 text-red-600 ml-1 fill-current align-middle -mt-1" />
+            <Heart className="inline w-5 h-5 text-red-600 ml-1 fill-current align-middle -mt-1" />
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -119,7 +120,7 @@ async function StudentsOnKampus() {
                   className="font-medium flex items-center gap-1"
                 >
                   {topLikes.name}
-                  <CheckCircle2 className="w-4 h-4 text-blue-500 ml-1" />
+                  <HeartIcon className="w-5 h-5 text-red-600 fill-current" />
                 </Link>
                 <p className="text-muted-foreground">@{topLikes.username}</p>
                 <p className="text-muted-foreground">
