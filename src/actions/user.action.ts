@@ -76,11 +76,8 @@ export async function getDbUserId() {
   const { userId: clerkId } = await auth();
   if (!clerkId) return null;
 
-  const user = await getUserByClerkId(clerkId);
-
-  if (!user) throw new Error("User not found");
-
-  return user.id;
+  const user = await syncUser(); // Ensures DB entry is created or updated
+  return user?.id ?? null;
 }
 
 export async function getRandomUsers() {

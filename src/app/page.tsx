@@ -1,10 +1,15 @@
-import { getDbUserId } from "@/actions/user.action";
+import { getDbUserId, syncUser } from "@/actions/user.action"; // 🧠 make sure syncUser is exported
 import StudentsOnKampus from "@/components/StudentsOnKampus";
 import { currentUser } from "@clerk/nextjs/server";
 import PostsList from "@/components/PostsList";
 
 export default async function Home() {
   const user = await currentUser();
+
+  // ✅ Make sure the DB user exists first
+  await syncUser();
+
+  // ✅ Now it's safe to fetch DB user ID
   const dbUserId = await getDbUserId();
 
   return (
