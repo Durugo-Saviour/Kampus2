@@ -41,6 +41,16 @@ function Sidebar({ mostFollowedUserId, mostLikedUserId }: SidebarProps) {
               <div className="mt-4 space-y-1">
                 <h3 className="font-semibold flex items-center gap-1">
                   {authUser.firstName} {authUser.lastName}
+                  {user?.id === mostFollowedUserId && (
+                    <span title="Most Followed Student">
+                      <Star className="w-5 h-5 text-yellow-400 fill-current" />
+                    </span>
+                  )}
+                  {user?.id === mostLikedUserId && (
+                    <span title="Most Liked Student">
+                      <Heart className="w-5 h-5 text-red-600 fill-current" />
+                    </span>
+                  )}
                 </h3>
                 <p className="text-sm text-muted-foreground">
                   @

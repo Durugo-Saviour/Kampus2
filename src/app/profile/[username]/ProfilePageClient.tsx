@@ -7,6 +7,7 @@ import {
   updateClerkName,
 } from "@/actions/profile.action";
 import { toggleFollow } from "@/actions/user.action";
+import { getTotalLikesForUser } from "@/actions/user.action";
 import PostCard from "@/components/PostCard";
 import { Avatar, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -34,7 +35,7 @@ import {
   MapPinIcon,
   Star,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import useSWR from "swr";
 
@@ -69,6 +70,15 @@ function ProfilePageClient({
     location: user.location || "",
     website: user.website || "",
   });
+
+  // Add state for total likes
+  const [totalLikes, setTotalLikes] = useState<number | null>(null);
+  useEffect(() => {
+    (async () => {
+      const likes = await getTotalLikesForUser(user.id);
+      setTotalLikes(likes);
+    })();
+  }, [user.id]);
 
   const handleEditSubmit = async () => {
     const formData = new FormData();
@@ -258,16 +268,18 @@ function ProfilePageClient({
           </TabsContent>
 
           <TabsContent value="likes" className="mt-6">
-            <div className="space-y-6">
-              {likedPosts.length > 0 ? (
-                likedPosts.map((post) => (
-                  <PostCard key={post.id} post={post} dbUserId={user.id} />
-                ))
-              ) : (
-                <div className="text-center py-8 text-muted-foreground">
-                  No liked posts to show
-                </div>
-              )}
+            <div className="flex justify-center">
+              <Card className="w-full max-w-xs text-center border-0 shadow-lg bg-gradient-to-br from-pink-100/80 via-white to-red-100/80 dark:bg-gradient-to-br dark:from-zinc-900 dark:via-zinc-800 dark:to-zinc-900 dark:border dark:border-zinc-700">
+                <CardContent className="py-10 flex flex-col items-center">
+                  <HeartIcon className="w-16 h-16 text-red-500 mb-4 animate-pulse" />
+                  <div className="text-5xl font-extrabold text-red-600 drop-shadow dark:text-white">
+                    {totalLikes !== null ? totalLikes : "-"}
+                  </div>
+                  <div className="text-muted-foreground mt-2 text-lg font-medium dark:text-zinc-200">
+                    Total Likes Received
+                  </div>
+                </CardContent>
+              </Card>
             </div>
           </TabsContent>
         </Tabs>

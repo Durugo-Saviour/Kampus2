@@ -10,6 +10,7 @@ import {
   UserIcon,
   Star,
   Activity,
+  SearchIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -48,10 +49,11 @@ function MobileNavbar() {
 
   return (
     <div className="flex md:hidden items-center space-x-2">
-      {/* UserSearch for mobile, before theme toggle */}
-      <div className="max-w-[145px] md:hidden">
-        <UserSearch />
-      </div>
+      <Button variant="ghost" size="icon" asChild>
+        <Link href="/search" aria-label="Search">
+          <SearchIcon className="w-5 h-5 text-muted-foreground" />
+        </Link>
+      </Button>
 
       <Button
         variant="ghost"

@@ -254,3 +254,33 @@ export async function getUserWithMostLikes() {
 
   return topUser;
 }
+
+export async function getTotalLikesForUser(userId: string) {
+  // Get all posts by the user and sum their likes
+  const posts = await prisma.post.findMany({
+    where: { authorId: userId },
+    select: { _count: { select: { likes: true } } },
+  });
+  return posts.reduce((sum, post) => sum + (post._count.likes || 0), 0);
+}
+
+// Returns a map of userId => true/false for following
+export async function getFollowingMap(
+  userIds: string[]
+): Promise<Record<string, boolean>> {
+  const userId = await getDbUserId();
+  if (!userId || !userIds.length) return {};
+  const follows = await prisma.follows.findMany({
+    where: {
+      followerId: userId,
+      followingId: { in: userIds },
+    },
+    select: { followingId: true },
+  });
+  const followingSet = new Set(follows.map((f) => f.followingId));
+  const result: Record<string, boolean> = {};
+  for (const id of userIds) {
+    result[id] = followingSet.has(id);
+  }
+  return result;
+}
