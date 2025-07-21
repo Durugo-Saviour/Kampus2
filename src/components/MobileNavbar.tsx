@@ -8,6 +8,8 @@ import {
   MoonIcon,
   SunIcon,
   UserIcon,
+  Star,
+  Activity,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -47,7 +49,7 @@ function MobileNavbar() {
   return (
     <div className="flex md:hidden items-center space-x-2">
       {/* UserSearch for mobile, before theme toggle */}
-      <div className="max-w-[155px] md:hidden">
+      <div className="max-w-[145px] md:hidden">
         <UserSearch />
       </div>
 
@@ -110,6 +112,18 @@ function MobileNavbar() {
                   <Link href={`/profile/${username}`}>
                     <UserIcon className="w-4 h-4" />
                     Profile
+                  </Link>
+                </Button>
+                {/* Activity Button */}
+                <Button
+                  variant="ghost"
+                  className="flex items-center gap-3 justify-start"
+                  asChild
+                  onClick={() => setShowMobileMenu(false)}
+                >
+                  <Link href="/p">
+                    <Activity className="w-4 h-4" />
+                    Activity
                   </Link>
                 </Button>
                 <SignOutButton>
