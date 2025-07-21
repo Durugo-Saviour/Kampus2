@@ -4,6 +4,7 @@ import {
   getProfileByUsername,
   getUserPosts,
   updateProfile,
+  updateClerkName,
 } from "@/actions/profile.action";
 import { toggleFollow } from "@/actions/user.action";
 import PostCard from "@/components/PostCard";
@@ -75,7 +76,14 @@ function ProfilePageClient({
       formData.append(key, value);
     });
 
+    // Update DB
     const result = await updateProfile(formData);
+    // Update Clerk (if own profile and name changed)
+    if (isOwnProfile && currentUser) {
+      const [firstName, ...rest] = editForm.name.trim().split(" ");
+      const lastName = rest.join(" ");
+      await updateClerkName(currentUser.id, firstName, lastName);
+    }
     if (result.success) {
       setShowEditDialog(false);
       toast.success("Profile updated successfully");

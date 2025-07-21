@@ -4,6 +4,7 @@ import { auth } from "@clerk/nextjs/server";
 import prisma from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { getDbUserId } from "./user.action";
+import { clerkClient } from "@clerk/clerk-sdk-node";
 
 export async function getProfileByUsername(username: string) {
   try {
@@ -172,6 +173,23 @@ export async function updateProfile(formData: FormData) {
   } catch (error) {
     console.error("Error updating profile:", error);
     return { success: false, error: "Failed to update profile" };
+  }
+}
+
+export async function updateClerkName(
+  clerkId: string,
+  firstName: string,
+  lastName: string
+) {
+  try {
+    await clerkClient.users.updateUser(clerkId, {
+      firstName,
+      lastName,
+    });
+    return { success: true };
+  } catch (error) {
+    console.error("Failed to update Clerk name", error);
+    return { success: false, error: "Failed to update Clerk name" };
   }
 }
 
