@@ -1,27 +1,27 @@
-import { currentUser } from "@clerk/nextjs/server";
+"use client";
+import { useUser } from "@clerk/nextjs";
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
 import { SignInButton, SignUpButton } from "@clerk/nextjs";
 import { Button } from "./ui/button";
-import { getUserByClerkId } from "@/actions/user.action";
 import Link from "next/link";
 import { Avatar, AvatarImage } from "./ui/avatar";
 import { Separator } from "./ui/separator";
 import { Heart, Layers, MapPinIcon, Star } from "lucide-react";
+import useSWR from "swr";
+
+const fetcher = (url: string) => fetch(url).then((res) => res.json());
 
 type SidebarProps = {
   mostFollowedUserId?: string;
   mostLikedUserId?: string;
 };
 
-async function Sidebar({ mostFollowedUserId, mostLikedUserId }: SidebarProps) {
-  const authUser = await currentUser();
+function Sidebar({ mostFollowedUserId, mostLikedUserId }: SidebarProps) {
+  const { user: authUser } = useUser();
+  // Fetch DB user for custom fields
+  const { data: user } = useSWR(authUser ? "/api/me" : null, fetcher);
+
   if (!authUser) return <UnAuthenticatedSidebar />;
-
-  const user = await getUserByClerkId(authUser.id);
-  if (!user) return null;
-
-  const isMostFollowed = user.id === mostFollowedUserId;
-  const isMostLiked = user.id === mostLikedUserId;
 
   return (
     <div className="sticky top-20">
@@ -29,46 +29,41 @@ async function Sidebar({ mostFollowedUserId, mostLikedUserId }: SidebarProps) {
         <CardContent className="pt-6">
           <div className="flex flex-col items-center text-center">
             <Link
-              href={`/profile/${user.username}`}
+              href={`/profile/${
+                authUser.username ??
+                authUser.emailAddresses[0]?.emailAddress.split("@")[0]
+              }`}
               className="flex flex-col items-center justify-center"
             >
               <Avatar className="w-20 h-20 border-2 ">
-                <AvatarImage src={user.image || "/avatar.png"} />
+                <AvatarImage src={authUser.imageUrl || "/avatar.png"} />
               </Avatar>
               <div className="mt-4 space-y-1">
                 <h3 className="font-semibold flex items-center gap-1">
-                  {user.name}
-                  {isMostFollowed && (
-                    <span title="Most Followed Student">
-                      <Star className="w-5 h-5 text-yellow-400 fill-current" />
-                    </span>
-                  )}
-                  {isMostLiked && (
-                    <span title="Most Liked Student">
-                      <Heart className=" w-5 h-5 text-red-600 fill-current" />
-                    </span>
-                  )}
+                  {authUser.firstName} {authUser.lastName}
                 </h3>
                 <p className="text-sm text-muted-foreground">
-                  @{user.username}
+                  @
+                  {authUser.username ??
+                    authUser.emailAddresses[0]?.emailAddress.split("@")[0]}
                 </p>
               </div>
             </Link>
-
-            {/* {user.bio && (
-              <p className="mt-3 text-sm text-muted-foreground">{user.bio}</p>
-            )} */}
 
             <div className="w-full">
               <Separator className="my-4" />
               <div className="flex justify-between">
                 <div>
-                  <p className="font-medium">{user._count.following}</p>
+                  <p className="font-medium">
+                    {user?._count?.following ?? "-"}
+                  </p>
                   <p className="text-xs text-muted-foreground">Following</p>
                 </div>
                 <Separator orientation="vertical" />
                 <div>
-                  <p className="font-medium">{user._count.followers}</p>
+                  <p className="font-medium">
+                    {user?._count?.followers ?? "-"}
+                  </p>
                   <p className="text-xs text-muted-foreground">Followers</p>
                 </div>
               </div>
@@ -78,11 +73,11 @@ async function Sidebar({ mostFollowedUserId, mostLikedUserId }: SidebarProps) {
             <div className="w-full space-y-2 text-sm">
               <div className="flex items-center text-muted-foreground">
                 <Layers className="w-4 h-4 mr-2" />
-                {user.location || "No level yet"}
+                {user?.location || "No level yet"}
               </div>
               <div className="flex items-center text-muted-foreground">
                 <MapPinIcon className="w-4 h-4 mr-2 shrink-0" />
-                {user.website || "No university yet"}
+                {user?.website || "No university yet"}
               </div>
             </div>
           </div>
