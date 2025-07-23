@@ -19,6 +19,7 @@ export async function getProfileByUsername(username: string) {
         location: true,
         website: true,
         createdAt: true,
+        clerkId: true,
         _count: {
           select: {
             followers: true,
@@ -39,9 +40,7 @@ export async function getProfileByUsername(username: string) {
 export async function getUserPosts(userId: string) {
   try {
     const posts = await prisma.post.findMany({
-      where: {
-        authorId: userId,
-      },
+      where: { authorId: userId },
       include: {
         author: {
           select: {
@@ -49,6 +48,8 @@ export async function getUserPosts(userId: string) {
             name: true,
             username: true,
             image: true,
+            clerkId: true,
+            updatedAt: true,
           },
         },
         comments: {
@@ -59,34 +60,66 @@ export async function getUserPosts(userId: string) {
                 name: true,
                 username: true,
                 image: true,
+                clerkId: true,
+                updatedAt: true,
               },
             },
           },
-          orderBy: {
-            createdAt: "asc",
-          },
+          orderBy: { createdAt: "asc" },
         },
-        likes: {
-          select: {
-            userId: true,
-          },
-        },
-        _count: {
-          select: {
-            likes: true,
-            comments: true,
-          },
-        },
+        likes: { select: { userId: true } },
+        _count: { select: { likes: true, comments: true } },
       },
-      orderBy: {
-        createdAt: "desc",
-      },
+      orderBy: { createdAt: "desc" },
     });
 
-    return posts;
+    // Attach clerkImageUrl for authors and comment authors
+    const postsWithClerkImages = await Promise.all(
+      posts.map(async (post) => {
+        let authorClerkImageUrl = post.author.image;
+        if (post.author.clerkId) {
+          try {
+            const clerkUser = await clerkClient.users.getUser(
+              post.author.clerkId
+            );
+            authorClerkImageUrl = clerkUser.imageUrl || post.author.image;
+          } catch {}
+        }
+        const commentsWithClerkImages = await Promise.all(
+          (post.comments || []).map(async (comment) => {
+            let commentAuthorClerkImageUrl = comment.author.image;
+            if (comment.author.clerkId) {
+              try {
+                const clerkUser = await clerkClient.users.getUser(
+                  comment.author.clerkId
+                );
+                commentAuthorClerkImageUrl =
+                  clerkUser.imageUrl || comment.author.image;
+              } catch {}
+            }
+            return {
+              ...comment,
+              author: {
+                ...comment.author,
+                clerkImageUrl: commentAuthorClerkImageUrl,
+              },
+            };
+          })
+        );
+        return {
+          ...post,
+          author: {
+            ...post.author,
+            clerkImageUrl: authorClerkImageUrl,
+          },
+          comments: commentsWithClerkImages,
+        };
+      })
+    );
+
+    return postsWithClerkImages;
   } catch (error) {
     console.error("Error fetching user posts:", error);
-    throw new Error("Failed to fetch user posts");
   }
 }
 
@@ -107,6 +140,8 @@ export async function getUserLikedPosts(userId: string) {
             name: true,
             username: true,
             image: true,
+            clerkId: true,
+            updatedAt: true,
           },
         },
         comments: {
@@ -117,6 +152,8 @@ export async function getUserLikedPosts(userId: string) {
                 name: true,
                 username: true,
                 image: true,
+                clerkId: true,
+                updatedAt: true,
               },
             },
           },
@@ -141,10 +178,53 @@ export async function getUserLikedPosts(userId: string) {
       },
     });
 
-    return likedPosts;
+    // Attach clerkImageUrl for authors and comment authors
+    const postsWithClerkImages = await Promise.all(
+      likedPosts.map(async (post) => {
+        let authorClerkImageUrl = post.author.image;
+        if (post.author.clerkId) {
+          try {
+            const clerkUser = await clerkClient.users.getUser(
+              post.author.clerkId
+            );
+            authorClerkImageUrl = clerkUser.imageUrl || post.author.image;
+          } catch {}
+        }
+        const commentsWithClerkImages = await Promise.all(
+          (post.comments || []).map(async (comment) => {
+            let commentAuthorClerkImageUrl = comment.author.image;
+            if (comment.author.clerkId) {
+              try {
+                const clerkUser = await clerkClient.users.getUser(
+                  comment.author.clerkId
+                );
+                commentAuthorClerkImageUrl =
+                  clerkUser.imageUrl || comment.author.image;
+              } catch {}
+            }
+            return {
+              ...comment,
+              author: {
+                ...comment.author,
+                clerkImageUrl: commentAuthorClerkImageUrl,
+              },
+            };
+          })
+        );
+        return {
+          ...post,
+          author: {
+            ...post.author,
+            clerkImageUrl: authorClerkImageUrl,
+          },
+          comments: commentsWithClerkImages,
+        };
+      })
+    );
+
+    return postsWithClerkImages;
   } catch (error) {
     console.error("Error fetching liked posts:", error);
-    throw new Error("Failed to fetch liked posts");
   }
 }
 

@@ -146,7 +146,11 @@ export default function UserSearch() {
                 }}
               >
                 <img
-                  src={user.image || "/avatar.png"}
+                  src={
+                    user.clerkImageUrl
+                      ? `${user.clerkImageUrl}?cb=${user.updatedAt}`
+                      : user.image || "/avatar.png"
+                  }
                   alt={user.name}
                   className="w-8 h-8 rounded-full border"
                 />

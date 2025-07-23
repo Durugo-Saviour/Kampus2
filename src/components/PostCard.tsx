@@ -110,7 +110,13 @@ function PostCard({
           <div className="flex space-x-3 sm:space-x-4">
             <Link href={`/profile/${post.author.username}`}>
               <Avatar className="size-8 sm:w-10 sm:h-10">
-                <AvatarImage src={post.author.image ?? "/avatar.png"} />
+                <AvatarImage
+                  src={
+                    post.author.clerkImageUrl
+                      ? `${post.author.clerkImageUrl}?cb=${post.author.updatedAt}`
+                      : post.author.image ?? "/avatar.png"
+                  }
+                />
               </Avatar>
             </Link>
             <div className="flex-1 min-w-0">
@@ -205,7 +211,11 @@ function PostCard({
                   <div key={comment.id} className="flex space-x-3">
                     <Avatar className="size-8 flex-shrink-0">
                       <AvatarImage
-                        src={comment.author.image ?? "/avatar.png"}
+                        src={
+                          comment.author.clerkImageUrl
+                            ? `${comment.author.clerkImageUrl}?cb=${comment.author.updatedAt}`
+                            : comment.author.image ?? "/avatar.png"
+                        }
                       />
                     </Avatar>
                     <div className="flex-1 min-w-0">
@@ -229,7 +239,7 @@ function PostCard({
               {user ? (
                 <div className="flex space-x-3">
                   <Avatar className="size-8 flex-shrink-0">
-                    <AvatarImage src={user?.imageUrl || "/avatar.png"} />
+                    <AvatarImage src={user.imageUrl || "/avatar.png"} />
                   </Avatar>
                   <div className="flex-1">
                     <Textarea

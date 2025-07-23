@@ -31,26 +31,32 @@ export default async function ProfilePage({
   params: { username: string };
 }) {
   const user = await getProfileByUsername(params.username);
-
   if (!user) notFound();
 
-  const [posts, likedPosts, isCurrentUserFollowing] = await Promise.all([
-    getUserPosts(user.id),
-    getUserLikedPosts(user.id),
-    isFollowing(user.id),
-  ]);
+  const posts = await getUserPosts(user.id);
+  const likedPosts = await getUserLikedPosts(user.id);
+  const following = await isFollowing(user.id);
+  const mostFollowedUserId = await getUserWithMostFollowers();
+  const mostLikedUserId = await getUserWithMostLikes();
 
-  const mostFollowedUser = await getUserWithMostFollowers();
-  const mostLikedUser = await getUserWithMostLikes();
+  // If user has a clerkId, fetch the latest image from Clerk
+  let clerkImageUrl = user?.image;
+  if (user?.clerkId) {
+    try {
+      const { clerkClient } = await import("@clerk/clerk-sdk-node");
+      const clerkUser = await clerkClient.users.getUser(user.clerkId);
+      clerkImageUrl = clerkUser.imageUrl || user.image;
+    } catch (e) {}
+  }
 
   return (
     <ProfilePageClient
-      user={user}
+      user={{ ...user, clerkImageUrl }}
       posts={posts}
       likedPosts={likedPosts}
-      isFollowing={isCurrentUserFollowing}
-      mostFollowedUserId={mostFollowedUser?.id}
-      mostLikedUserId={mostLikedUser?.id}
+      isFollowing={following}
+      mostFollowedUserId={mostFollowedUserId?.id}
+      mostLikedUserId={mostLikedUserId?.id}
     />
   );
 }

@@ -4,6 +4,7 @@ import {
   getUserWithMostFollowers,
   getUserWithMostLikes,
 } from "@/actions/user.action";
+import { clerkClient } from "@clerk/clerk-sdk-node";
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
 import Link from "next/link";
 import { Avatar, AvatarImage } from "./ui/avatar";
@@ -14,6 +15,52 @@ async function StudentsOnKampus() {
   const topFollower = await getUserWithMostFollowers();
   const topLikes = await getUserWithMostLikes();
 
+  // Fetch Clerk images for all users in parallel
+  const usersWithClerkImage = await Promise.all(
+    users.map(async (user) => {
+      let clerkImageUrl = user.image;
+      if (user.clerkId) {
+        try {
+          const clerkUser = await clerkClient.users.getUser(user.clerkId);
+          clerkImageUrl = clerkUser.imageUrl || user.image;
+        } catch (e) {}
+      }
+      return { ...(user as any), clerkImageUrl };
+    })
+  );
+
+  let topFollowerWithClerkImage = topFollower;
+  if (topFollower && topFollower.clerkId) {
+    try {
+      const clerkUser = await clerkClient.users.getUser(topFollower.clerkId);
+      topFollowerWithClerkImage = {
+        ...(topFollower as any),
+        clerkImageUrl: clerkUser.imageUrl || topFollower.image,
+      };
+    } catch (e) {
+      topFollowerWithClerkImage = {
+        ...(topFollower as any),
+        clerkImageUrl: topFollower.image,
+      };
+    }
+  }
+
+  let topLikesWithClerkImage = topLikes;
+  if (topLikes && topLikes.clerkId) {
+    try {
+      const clerkUser = await clerkClient.users.getUser(topLikes.clerkId);
+      topLikesWithClerkImage = {
+        ...(topLikes as any),
+        clerkImageUrl: clerkUser.imageUrl || topLikes.image,
+      };
+    } catch (e) {
+      topLikesWithClerkImage = {
+        ...(topLikes as any),
+        clerkImageUrl: topLikes.image,
+      };
+    }
+  }
+
   return (
     <>
       <Card>
@@ -22,12 +69,12 @@ async function StudentsOnKampus() {
         </CardHeader>
         <CardContent>
           <div className="space-y-4">
-            {users.length === 0 ? (
+            {usersWithClerkImage.length === 0 ? (
               <div className="text-center text-muted-foreground text-sm">
                 No New Suggestions Yet.
               </div>
             ) : (
-              users.map((user) => (
+              usersWithClerkImage.map((user) => (
                 <div
                   key={user.id}
                   className="flex gap-2 items-center justify-between "
@@ -35,7 +82,13 @@ async function StudentsOnKampus() {
                   <div className="flex items-center gap-1">
                     <Link href={`/profile/${user.username}`}>
                       <Avatar>
-                        <AvatarImage src={user.image ?? "/avatar.png"} />
+                        <AvatarImage
+                          src={
+                            (user as any).clerkImageUrl ||
+                            user.image ||
+                            "/avatar.png"
+                          }
+                        />
                       </Avatar>
                     </Link>
                     <div className="text-xs">
@@ -69,24 +122,33 @@ async function StudentsOnKampus() {
         </CardHeader>
 
         <CardContent>
-          {topFollower ? (
+          {topFollowerWithClerkImage ? (
             <div className="flex items-center gap-2">
-              <Link href={`/profile/${topFollower.username}`}>
+              <Link href={`/profile/${topFollowerWithClerkImage.username}`}>
                 <Avatar>
-                  <AvatarImage src={topFollower.image ?? "/avatar.png"} />
+                  <AvatarImage
+                    src={
+                      (topFollowerWithClerkImage as any).clerkImageUrl ||
+                      topFollowerWithClerkImage.image ||
+                      "/avatar.png"
+                    }
+                  />
                 </Avatar>
               </Link>
               <div>
                 <Link
-                  href={`/profile/${topFollower.username}`}
+                  href={`/profile/${topFollowerWithClerkImage.username}`}
                   className="font-medium flex items-center gap-1"
                 >
-                  {topFollower.name}
+                  {topFollowerWithClerkImage.name}
                   <Star className="w-5 h-5 text-yellow-400 fill-current" />
                 </Link>
-                <p className="text-muted-foreground">@{topFollower.username}</p>
                 <p className="text-muted-foreground">
-                  {topFollower._count.followers} followers
+                  @{topFollowerWithClerkImage.username}
+                </p>
+                <p className="text-muted-foreground">
+                  {(topFollowerWithClerkImage as any)._count.followers}{" "}
+                  followers
                 </p>
               </div>
             </div>
@@ -107,24 +169,32 @@ async function StudentsOnKampus() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          {topLikes ? (
+          {topLikesWithClerkImage ? (
             <div className="flex items-center gap-2">
-              <Link href={`/profile/${topLikes.username}`}>
+              <Link href={`/profile/${topLikesWithClerkImage.username}`}>
                 <Avatar>
-                  <AvatarImage src={topLikes.image ?? "/avatar.png"} />
+                  <AvatarImage
+                    src={
+                      (topLikesWithClerkImage as any).clerkImageUrl ||
+                      topLikesWithClerkImage.image ||
+                      "/avatar.png"
+                    }
+                  />
                 </Avatar>
               </Link>
               <div>
                 <Link
-                  href={`/profile/${topLikes.username}`}
+                  href={`/profile/${topLikesWithClerkImage.username}`}
                   className="font-medium flex items-center gap-1"
                 >
-                  {topLikes.name}
+                  {topLikesWithClerkImage.name}
                   <HeartIcon className="w-5 h-5 text-red-600 fill-current" />
                 </Link>
-                <p className="text-muted-foreground">@{topLikes.username}</p>
                 <p className="text-muted-foreground">
-                  {topLikes.totalLikes} likes
+                  @{topLikesWithClerkImage.username}
+                </p>
+                <p className="text-muted-foreground">
+                  {(topLikesWithClerkImage as any).totalLikes} likes
                 </p>
               </div>
             </div>

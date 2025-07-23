@@ -3,6 +3,7 @@
 import prisma from "@/lib/prisma";
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { revalidatePath } from "next/cache";
+import { clerkClient } from "@clerk/clerk-sdk-node";
 
 export async function syncUser() {
   try {
@@ -16,7 +17,19 @@ export async function syncUser() {
       where: { clerkId: userId },
     });
 
-    if (existingUser) return existingUser;
+    if (existingUser) {
+      // If the image has changed, update it and updatedAt
+      if (existingUser.image !== user.imageUrl) {
+        return await prisma.user.update({
+          where: { clerkId: userId },
+          data: {
+            image: user.imageUrl,
+            updatedAt: new Date(),
+          },
+        });
+      }
+      return existingUser;
+    }
 
     // If not found, check if user with same email already exists
     const email = user.emailAddresses[0].emailAddress;
@@ -34,6 +47,7 @@ export async function syncUser() {
           name: `${user.firstName || ""} ${user.lastName || ""}`,
           username: user.username ?? email.split("@")[0], // Keep existing username
           image: user.imageUrl,
+          updatedAt: new Date(),
         },
       });
     }
@@ -107,6 +121,7 @@ export async function getRandomUsers() {
         name: true,
         username: true,
         image: true,
+        clerkId: true,
         _count: {
           select: {
             followers: true,
@@ -116,7 +131,21 @@ export async function getRandomUsers() {
       take: 3,
     });
 
-    return randomUsers;
+    // Attach clerkImageUrl for each user
+    const usersWithClerkImage = await Promise.all(
+      randomUsers.map(async (user) => {
+        let clerkImageUrl = user.image;
+        if (user.clerkId) {
+          try {
+            const clerkUser = await clerkClient.users.getUser(user.clerkId);
+            clerkImageUrl = clerkUser.imageUrl || user.image;
+          } catch {}
+        }
+        return { ...user, clerkImageUrl };
+      })
+    );
+
+    return usersWithClerkImage;
   } catch (error) {
     console.log("Error fetching random users", error);
     return [];
@@ -189,7 +218,7 @@ export async function toggleFollow(targetUserId: string) {
 
 export async function searchUsers(query: string) {
   if (!query.trim()) return [];
-  return prisma.user.findMany({
+  const users = await prisma.user.findMany({
     where: {
       OR: [
         { name: { contains: query, mode: "insensitive" } },
@@ -201,9 +230,27 @@ export async function searchUsers(query: string) {
       name: true,
       username: true,
       image: true,
+      clerkId: true,
+      updatedAt: true,
     },
     take: 10,
   });
+
+  // Attach clerkImageUrl for each user
+  const usersWithClerkImage = await Promise.all(
+    users.map(async (user) => {
+      let clerkImageUrl = user.image;
+      if (user.clerkId) {
+        try {
+          const clerkUser = await clerkClient.users.getUser(user.clerkId);
+          clerkImageUrl = clerkUser.imageUrl || user.image;
+        } catch {}
+      }
+      return { ...user, clerkImageUrl };
+    })
+  );
+
+  return usersWithClerkImage;
 }
 
 export async function getUserWithMostFollowers() {
@@ -211,7 +258,12 @@ export async function getUserWithMostFollowers() {
     orderBy: {
       followers: { _count: "desc" },
     },
-    include: {
+    select: {
+      id: true,
+      name: true,
+      username: true,
+      image: true,
+      clerkId: true,
       _count: { select: { followers: true } },
     },
   });
@@ -219,12 +271,26 @@ export async function getUserWithMostFollowers() {
   // If there are no users or the top user has 0 followers, return null
   if (!user || user._count.followers === 0) return null;
 
-  return user;
+  // Attach clerkImageUrl
+  let clerkImageUrl = user.image;
+  if (user.clerkId) {
+    try {
+      const clerkUser = await clerkClient.users.getUser(user.clerkId);
+      clerkImageUrl = clerkUser.imageUrl || user.image;
+    } catch {}
+  }
+
+  return { ...user, clerkImageUrl };
 }
 
 export async function getUserWithMostLikes() {
   const users = await prisma.user.findMany({
-    include: {
+    select: {
+      id: true,
+      name: true,
+      username: true,
+      image: true,
+      clerkId: true,
       posts: {
         select: {
           _count: { select: { likes: true } },
@@ -240,7 +306,7 @@ export async function getUserWithMostLikes() {
 
   for (const user of users) {
     const totalLikes = user.posts.reduce(
-      (sum, post) => sum + (post._count.likes || 0),
+      (sum: number, post: any) => sum + (post._count.likes || 0),
       0
     );
     if (totalLikes > maxLikes) {
@@ -252,7 +318,16 @@ export async function getUserWithMostLikes() {
   // If no user has any likes, return null
   if (!topUser || topUser.totalLikes === 0) return null;
 
-  return topUser;
+  // Attach clerkImageUrl
+  let clerkImageUrl = topUser.image;
+  if (topUser.clerkId) {
+    try {
+      const clerkUser = await clerkClient.users.getUser(topUser.clerkId);
+      clerkImageUrl = clerkUser.imageUrl || topUser.image;
+    } catch {}
+  }
+
+  return { ...topUser, clerkImageUrl };
 }
 
 export async function getTotalLikesForUser(userId: string) {

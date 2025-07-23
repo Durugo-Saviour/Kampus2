@@ -39,7 +39,9 @@ import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import useSWR from "swr";
 
-type User = Awaited<ReturnType<typeof getProfileByUsername>>;
+type User = Awaited<ReturnType<typeof getProfileByUsername>> & {
+  clerkImageUrl?: string | null;
+};
 type Posts = Awaited<ReturnType<typeof getUserPosts>>;
 
 interface ProfilePageClientProps {
@@ -54,7 +56,7 @@ interface ProfilePageClientProps {
 function ProfilePageClient({
   isFollowing: initialIsFollowing,
   likedPosts,
-  posts,
+  posts = [],
   user,
   mostFollowedUserId,
   mostLikedUserId,
@@ -135,7 +137,7 @@ function ProfilePageClient({
                     src={
                       isOwnProfile
                         ? currentUser?.imageUrl || "/avatar.png"
-                        : user.image ?? "/avatar.png"
+                        : user.clerkImageUrl || user.image || "/avatar.png"
                     }
                   />
                 </Avatar>

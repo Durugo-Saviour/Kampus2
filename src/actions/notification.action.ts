@@ -2,6 +2,7 @@
 
 import prisma from "@/lib/prisma";
 import { getDbUserId } from "./user.action";
+import { clerkClient } from "@clerk/clerk-sdk-node";
 
 export async function getNotifications() {
   try {
@@ -19,6 +20,7 @@ export async function getNotifications() {
             name: true,
             username: true,
             image: true,
+            clerkId: true,
           },
         },
         post: {
@@ -41,7 +43,30 @@ export async function getNotifications() {
       },
     });
 
-    return notifications;
+    // Attach clerkImageUrl for notification creator
+    const notificationsWithClerkImage = await Promise.all(
+      notifications.map(async (notification) => {
+        let creatorClerkImageUrl = notification.creator.image;
+        if (notification.creator.clerkId) {
+          try {
+            const clerkUser = await clerkClient.users.getUser(
+              notification.creator.clerkId
+            );
+            creatorClerkImageUrl =
+              clerkUser.imageUrl || notification.creator.image;
+          } catch {}
+        }
+        return {
+          ...notification,
+          creator: {
+            ...notification.creator,
+            clerkImageUrl: creatorClerkImageUrl,
+          },
+        };
+      })
+    );
+
+    return notificationsWithClerkImage;
   } catch (error) {
     console.error("Error fetching notifications:", error);
     throw new Error("Failed to fetch notifications");

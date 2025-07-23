@@ -4,6 +4,7 @@ import prisma from "@/lib/prisma";
 import { getDbUserId } from "./user.action";
 import { revalidatePath } from "next/cache";
 import { UTApi } from "uploadthing/server";
+import { clerkClient } from "@clerk/clerk-sdk-node";
 const utapi = new UTApi(); // ✅ correct
 
 export async function createPost(content: string, image: string) {
@@ -41,6 +42,8 @@ export async function getPosts() {
             name: true,
             image: true,
             username: true,
+            clerkId: true,
+            updatedAt: true,
           },
         },
         comments: {
@@ -51,6 +54,8 @@ export async function getPosts() {
                 username: true,
                 image: true,
                 name: true,
+                clerkId: true,
+                updatedAt: true,
               },
             },
           },
@@ -72,7 +77,51 @@ export async function getPosts() {
       },
     });
 
-    return posts;
+    // Attach clerkImageUrl for authors and comment authors
+    const postsWithClerkImages = await Promise.all(
+      posts.map(async (post) => {
+        let authorClerkImageUrl = post.author.image;
+        if (post.author.clerkId) {
+          try {
+            const clerkUser = await clerkClient.users.getUser(
+              post.author.clerkId
+            );
+            authorClerkImageUrl = clerkUser.imageUrl || post.author.image;
+          } catch {}
+        }
+        const commentsWithClerkImages = await Promise.all(
+          (post.comments || []).map(async (comment) => {
+            let commentAuthorClerkImageUrl = comment.author.image;
+            if (comment.author.clerkId) {
+              try {
+                const clerkUser = await clerkClient.users.getUser(
+                  comment.author.clerkId
+                );
+                commentAuthorClerkImageUrl =
+                  clerkUser.imageUrl || comment.author.image;
+              } catch {}
+            }
+            return {
+              ...comment,
+              author: {
+                ...comment.author,
+                clerkImageUrl: commentAuthorClerkImageUrl,
+              },
+            };
+          })
+        );
+        return {
+          ...post,
+          author: {
+            ...post.author,
+            clerkImageUrl: authorClerkImageUrl,
+          },
+          comments: commentsWithClerkImages,
+        };
+      })
+    );
+
+    return postsWithClerkImages;
   } catch (error) {
     console.log("Error in getPosts", error);
     throw new Error("Failed to fetch posts");
@@ -166,6 +215,17 @@ export async function createComment(postId: string, content: string) {
           authorId: userId,
           postId,
         },
+        include: {
+          author: {
+            select: {
+              id: true,
+              username: true,
+              image: true,
+              name: true,
+              clerkId: true,
+            },
+          },
+        },
       });
 
       // Create notification if commenting on someone else's post
@@ -184,8 +244,26 @@ export async function createComment(postId: string, content: string) {
       return [newComment];
     });
 
+    // Attach clerkImageUrl for comment author
+    let commentAuthorClerkImageUrl = comment.author.image;
+    if (comment.author.clerkId) {
+      try {
+        const clerkUser = await clerkClient.users.getUser(
+          comment.author.clerkId
+        );
+        commentAuthorClerkImageUrl = clerkUser.imageUrl || comment.author.image;
+      } catch {}
+    }
+    const commentWithClerkImage = {
+      ...comment,
+      author: {
+        ...comment.author,
+        clerkImageUrl: commentAuthorClerkImageUrl,
+      },
+    };
+
     revalidatePath(`/`);
-    return { success: true, comment };
+    return { success: true, comment: commentWithClerkImage };
   } catch (error) {
     console.error("Failed to create comment:", error);
     return { success: false, error: "Failed to create comment" };

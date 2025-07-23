@@ -147,7 +147,11 @@ function NotificationsPage() {
                 >
                   <Avatar className="mt-1">
                     <AvatarImage
-                      src={notification.creator.image ?? "/avatar.png"}
+                      src={
+                        notification.creator.clerkImageUrl ||
+                        notification.creator.image ||
+                        "/avatar.png"
+                      }
                     />
                   </Avatar>
                   <div className="flex-1 space-y-1">
