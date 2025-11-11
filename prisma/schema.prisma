@@ -44,6 +44,12 @@ model Post{
   authorId String
   content String?
   image String?
+  // New: support multiple images per post (up to 3). Keep single `image` for
+  // backwards compatibility with existing data. New posts should populate
+  // `images` as an array of URLs. Prisma does not support optional lists,
+  // so keep this as a non-optional list.
+  // default to empty array so existing rows can transition safely
+  images String[] @default([])
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
 

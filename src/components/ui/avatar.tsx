@@ -26,7 +26,9 @@ const AvatarImage = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <AvatarPrimitive.Image
     ref={ref}
-    className={cn("aspect-square h-full w-full", className)}
+    // ensure avatars maintain aspect ratio and are cropped rather than
+    // stretched when the source image isn't square (object-cover)
+    className={cn("aspect-square h-full w-full object-cover", className)}
     {...props}
   />
 ))

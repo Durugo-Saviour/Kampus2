@@ -20,6 +20,8 @@ import {
   LogInIcon,
   MessageCircleIcon,
   SendIcon,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import { Textarea } from "./ui/textarea";
 
@@ -45,11 +47,13 @@ function PostCard({
   );
   const [optimisticLikes, setOptimisticLikes] = useState(post._count.likes);
   const [showComments, setShowComments] = useState(false);
+  const [imageIndex, setImageIndex] = useState(0);
 
   // Reset optimistic state when post prop changes (after SWR refresh)
   useEffect(() => {
     setHasLiked(post.likes.some((like) => like.userId === dbUserId));
     setOptimisticLikes(post._count.likes);
+    setImageIndex(0);
   }, [post.likes, post._count.likes, dbUserId]);
 
   const handleLike = async () => {
@@ -150,13 +154,63 @@ function PostCard({
               </p>
             </div>
           </div>
-          {post.image && (
+          {/* Images: support new `images` array, fallback to legacy `image` */}
+          {((post as any).images?.length || post.image) && (
             <div className="rounded-lg overflow-hidden">
-              <img
-                src={post.image}
-                alt="Post content"
-                className="w-full h-auto object-cover"
-              />
+              {(() => {
+                const images: string[] = (post as any).images && (post as any).images.length > 0
+                  ? (post as any).images
+                  : post.image
+                  ? [post.image]
+                  : [];
+
+                if (images.length === 0) return null;
+
+                // Use a fixed aspect ratio container so all images render at the
+                // same size. Tailwind's arbitrary aspect ratio keeps things
+                // responsive. We use object-cover to center/crop images.
+                if (images.length === 1) {
+                  return (
+                    <div className="w-full aspect-[4/3] bg-muted/10 overflow-hidden">
+                      <img src={images[0]} alt="Post content" className="w-full h-full object-cover" />
+                    </div>
+                  );
+                }
+
+                return (
+                  <div className="relative w-full aspect-[4/3] bg-muted/10 overflow-hidden">
+                    <img src={images[imageIndex]} alt={`Post image ${imageIndex + 1}`} className="w-full h-full object-cover" />
+
+                    <button
+                      type="button"
+                      onClick={() => setImageIndex((i) => (i - 1 + images.length) % images.length)}
+                      className="absolute left-2 top-1/2 -translate-y-1/2 bg-black/40 text-white p-1 rounded-full"
+                      aria-label="Previous image"
+                    >
+                      <ChevronLeft className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setImageIndex((i) => (i + 1) % images.length)}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 bg-black/40 text-white p-1 rounded-full"
+                      aria-label="Next image"
+                    >
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
+
+                    <div className="absolute left-1/2 -translate-x-1/2 bottom-2 flex space-x-1">
+                      {images.map((_, idx) => (
+                        <button
+                          key={idx}
+                          onClick={() => setImageIndex(idx)}
+                          className={`w-2 h-2 rounded-full ${idx === imageIndex ? "bg-white" : "bg-white/50"}`}
+                          aria-label={`Go to image ${idx + 1}`}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
           )}
           <div className="flex items-center pt-2 space-x-4">

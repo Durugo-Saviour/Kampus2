@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
-import { ClerkProvider } from "@clerk/nextjs";
+import ClerkProviderClient from "@/components/ClerkProviderClient";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import Navbar from "@/components/Navbar";
 import Sidebar from "@/components/Sidebar";
@@ -36,7 +36,7 @@ export default async function RootLayout({
   const mostLikedUser = await getUserWithMostLikes();
 
   return (
-    <ClerkProvider>
+    <ClerkProviderClient>
       <html lang="en" suppressHydrationWarning>
         <head>
           <link rel="icon" href="/kampus.svg" type="image/svg" />
@@ -71,6 +71,6 @@ export default async function RootLayout({
           </ThemeProvider>
         </body>
       </html>
-    </ClerkProvider>
+    </ClerkProviderClient>
   );
 }

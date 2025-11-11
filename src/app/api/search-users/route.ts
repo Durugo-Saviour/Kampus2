@@ -3,6 +3,9 @@ import { clerkClient } from "@clerk/clerk-sdk-node";
 import { NextResponse } from "next/server";
 
 export async function GET(req: Request) {
+  // Use req.url parsing here — this route is simple and will not be
+  // statically prerendered. If Next warns about dynamic server usage,
+  // consider switching to NextRequest and reading req.nextUrl.searchParams.
   const { searchParams } = new URL(req.url);
   const q = searchParams.get("q") || "";
   const users = await searchUsers(q);

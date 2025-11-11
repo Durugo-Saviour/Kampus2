@@ -1,9 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
+
+// This route reads request search params and is intended to be runtime-dynamic.
+// Prevent Next from attempting to prerender it statically during page collection.
+export const dynamic = "force-dynamic";
 import prisma from "@/lib/prisma";
 
 export async function GET(req: NextRequest) {
   try {
-    const { searchParams } = new URL(req.url);
+    const searchParams = req.nextUrl.searchParams;
     const page = parseInt(searchParams.get("page") || "1", 10);
     const limit = parseInt(searchParams.get("limit") || "10", 10);
 

@@ -7,16 +7,28 @@ import { UTApi } from "uploadthing/server";
 import { clerkClient } from "@clerk/clerk-sdk-node";
 const utapi = new UTApi(); // ✅ correct
 
-export async function createPost(content: string, image: string) {
+export async function createPost(
+  content: string,
+  images?: string[] | string
+) {
   try {
     const userId = await getDbUserId();
 
     if (!userId) return;
 
+    // Normalize images to an array (support legacy single-string callers)
+    let imagesArr: string[] | undefined = undefined;
+    if (images) {
+      if (Array.isArray(images)) imagesArr = images.slice(0, 3); // cap to 3
+      else imagesArr = [images];
+    }
+
     const post = await prisma.post.create({
       data: {
         content,
-        image,
+        // keep `image` populated for backwards compatibility (first image)
+        image: imagesArr && imagesArr.length > 0 ? imagesArr[0] : null,
+        images: imagesArr,
         authorId: userId,
       },
     });
@@ -289,9 +301,22 @@ export async function deletePost(postId: string) {
     });
     if (!postToDelete) throw new Error("Post not found");
 
-    // 2. If the post has an image, delete it from UploadThing
-    if (postToDelete.image) {
-      // Extract the file key from the URL
+    // 2. If the post has images, delete them from UploadThing. If not,
+    // fallback to the legacy `image` field for backwards compatibility.
+    if (postToDelete.images && postToDelete.images.length > 0) {
+      for (const url of postToDelete.images) {
+        const match = url.match(/\/f\/([^/?]+)/);
+        const fileKey = match ? match[1] : null;
+        if (fileKey) {
+          try {
+            await utapi.deleteFiles(fileKey);
+          } catch (e) {
+            console.error("Failed to delete file from uploadthing:", e);
+          }
+        }
+      }
+    } else if (postToDelete.image) {
+      // fallback to single image field
       const match = postToDelete.image.match(/\/f\/([^/?]+)/);
       const fileKey = match ? match[1] : null;
       if (fileKey) {
