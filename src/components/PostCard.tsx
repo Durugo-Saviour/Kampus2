@@ -171,15 +171,27 @@ function PostCard({
                 // responsive. We use object-cover to center/crop images.
                 if (images.length === 1) {
                   return (
-                    <div className="w-full aspect-[4/3] bg-muted/10 overflow-hidden">
-                      <img src={images[0]} alt="Post content" className="w-full h-full object-cover" />
+                    <div className="w-full max-h-[600px] bg-muted/10 overflow-hidden flex items-center justify-center">
+                      <img 
+                        src={images[0]} 
+                        alt="Post content" 
+                        className="max-w-full max-h-[600px] object-contain" 
+                        style={{ maxWidth: '100%', height: 'auto' }}
+                      />
                     </div>
                   );
                 }
 
                 return (
-                  <div className="relative w-full aspect-[4/3] bg-muted/10 overflow-hidden">
-                    <img src={images[imageIndex]} alt={`Post image ${imageIndex + 1}`} className="w-full h-full object-cover" />
+                  <div className="relative w-full max-h-[600px] bg-muted/10 overflow-hidden">
+                    <div className="w-full h-full flex items-center justify-center">
+                      <img 
+                        src={images[imageIndex]} 
+                        alt={`Post image ${imageIndex + 1}`} 
+                        className="max-w-full max-h-[600px] object-contain"
+                        style={{ maxWidth: '100%', height: 'auto' }}
+                      />
+                    </div>
 
                     <button
                       type="button"

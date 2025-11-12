@@ -10,55 +10,88 @@ import Link from "next/link";
 import { Avatar, AvatarImage } from "./ui/avatar";
 import FollowButton from "./FollowButton";
 
+// Define base user type
+type User = Awaited<ReturnType<typeof getRandomUsers>>[number];
+
+type UserWithMostFollowers = Awaited<ReturnType<typeof getUserWithMostFollowers>>;
+type UserWithMostLikes = NonNullable<Awaited<ReturnType<typeof getUserWithMostLikes>>> & {
+  _count?: {
+    followers: number;
+  };
+  followers?: number;
+};
+
+// Add type for user with clerkImageUrl
+type UserWithClerkImage = User & {
+  clerkImageUrl: string;
+  _count?: {
+    followers: number;
+  };
+  followers?: number;
+  totalLikes?: number;
+};
+
 async function StudentsOnKampus() {
   const users = await getRandomUsers();
   const topFollower = await getUserWithMostFollowers();
   const topLikes = await getUserWithMostLikes();
 
   // Fetch Clerk images for all users in parallel
-  const usersWithClerkImage = await Promise.all(
+  const usersWithClerkImage: UserWithClerkImage[] = await Promise.all(
     users.map(async (user) => {
-      let clerkImageUrl = user.image;
+      let clerkImageUrl = user.image || '';
       if (user.clerkId) {
         try {
           const clerkUser = await clerkClient.users.getUser(user.clerkId);
-          clerkImageUrl = clerkUser.imageUrl || user.image;
-        } catch (e) {}
+          clerkImageUrl = clerkUser.imageUrl || user.image || '';
+        } catch (e) {
+          console.error('Error fetching clerk user:', e);
+        }
       }
-      return { ...(user as any), clerkImageUrl };
+      return { ...user, clerkImageUrl };
     })
   );
 
-  let topFollowerWithClerkImage = topFollower;
-  if (topFollower && topFollower.clerkId) {
-    try {
-      const clerkUser = await clerkClient.users.getUser(topFollower.clerkId);
-      topFollowerWithClerkImage = {
-        ...(topFollower as any),
-        clerkImageUrl: clerkUser.imageUrl || topFollower.image,
-      };
-    } catch (e) {
-      topFollowerWithClerkImage = {
-        ...(topFollower as any),
-        clerkImageUrl: topFollower.image,
-      };
+  let topFollowerWithClerkImage: UserWithClerkImage | null = null;
+  if (topFollower) {
+    let clerkImageUrl = topFollower.image || '';
+    if (topFollower.clerkId) {
+      try {
+        const clerkUser = await clerkClient.users.getUser(topFollower.clerkId);
+        clerkImageUrl = clerkUser.imageUrl || topFollower.image || '';
+      } catch (e) {
+        console.error('Error fetching clerk user for top follower:', e);
+      }
     }
+    topFollowerWithClerkImage = {
+      ...topFollower,
+      clerkImageUrl,
+    };
   }
 
-  let topLikesWithClerkImage = topLikes;
-  if (topLikes && topLikes.clerkId) {
-    try {
-      const clerkUser = await clerkClient.users.getUser(topLikes.clerkId);
-      topLikesWithClerkImage = {
-        ...(topLikes as any),
-        clerkImageUrl: clerkUser.imageUrl || topLikes.image,
-      };
-    } catch (e) {
-      topLikesWithClerkImage = {
-        ...(topLikes as any),
-        clerkImageUrl: topLikes.image,
-      };
+  let topLikesWithClerkImage: UserWithClerkImage | null = null;
+  if (topLikes) {
+    let clerkImageUrl = topLikes.image || '';
+    if (topLikes.clerkId) {
+      try {
+        const clerkUser = await clerkClient.users.getUser(topLikes.clerkId);
+        clerkImageUrl = clerkUser.imageUrl || topLikes.image || '';
+      } catch (e) {
+        console.error('Error fetching clerk user for top likes:', e);
+      }
     }
+    
+    // Create a new object with only the properties we need
+    const { posts, ...restTopLikes } = topLikes as any;
+    
+    topLikesWithClerkImage = {
+      ...restTopLikes,
+      clerkImageUrl,
+      totalLikes: topLikes.totalLikes || 0,
+      _count: {
+        followers: (topLikes as any)._count?.followers || 0
+      }
+    };
   }
 
   return (
